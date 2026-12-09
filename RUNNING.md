@@ -15,19 +15,19 @@ This guide covers running the **React (Vite + TypeScript)** frontend, **FastAPI*
 
 ## 2. Environment Setup
 
-From the project root (`ai-learning-end-to-end/`):
+From the `backend/` folder (`ai-learning-end-to-end/backend/`):
 
 **Windows (PowerShell):**
 ```powershell
-Copy-Item .env.example .env
+Copy-Item backend\.env.example backend\.env
 ```
 
 **Mac / Linux:**
 ```bash
-cp .env.example .env
+cp backend/.env.example backend/.env
 ```
 
-Open `.env` and add your `GEMINI_API_KEY`.
+Open `backend/.env` and add your `GEMINI_API_KEY` and `JWT_SECRET_KEY`.
 
 ---
 

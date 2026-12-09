@@ -23,3 +23,9 @@ async def health_check() -> HealthResponse:
 async def readiness_check() -> HealthResponse:
     """Readiness probe (extend with PostgreSQL ping when DB pool is wired)."""
     return HealthResponse(status="ready")
+
+
+@router.post("/test-post", response_model=HealthResponse)
+async def test_post(data: str) -> HealthResponse:
+    """ "Test Post endpoint to check if API is working or not"""
+    return HealthResponse(status="ok", service=data)
