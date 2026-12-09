@@ -1,0 +1,37 @@
+[
+  {
+    "hsn_code": "0406",
+    "category": "Dairy",
+    "description": "Paneer / Fresh Cheese (unbranded or unpackaged)",
+    "gst_pct": 0.0,
+    "notes": "Pre-packaged and labelled paneer attracts 5% GST."
+  },
+  {
+    "hsn_code": "0406",
+    "category": "Dairy",
+    "description": "Paneer / Cheese (pre-packaged and labelled)",
+    "gst_pct": 5.0,
+    "notes": "Commonly misbilled at 12% or 18% by dairy distributors."
+  },
+  {
+    "hsn_code": "1507",
+    "category": "Edible Oils",
+    "description": "Cooking Oil / Refined Vegetable Oil / Mustard Oil",
+    "gst_pct": 5.0,
+    "notes": "Standard edible cooking oils fall under the 5% GST slab."
+  },
+  {
+    "hsn_code": "1006",
+    "category": "Grains",
+    "description": "Rice (pre-packaged and labelled up to 25 kg)",
+    "gst_pct": 5.0,
+    "notes": "Bulk sacks > 25 kg are exempt (0%)."
+  },
+  {
+    "hsn_code": "3923",
+    "category": "Packaging",
+    "description": "Plastic food containers, takeaway boxes, carry bags",
+    "gst_pct": 18.0,
+    "notes": "Standard rate for plastic packaging materials."
+  }
+]
