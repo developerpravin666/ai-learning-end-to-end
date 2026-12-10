@@ -1,12 +1,9 @@
-"""Authentication routes for registering users and issuing/verifying JWT tokens."""
+"""Authentication routes for issuing and verifying JWT access tokens."""
 
-from enum import StrEnum
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.security import (
@@ -16,26 +13,20 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
-from app.db.models import User
-from app.db.session import get_db_session
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
-
-class UserRole(StrEnum):
-    """Supported application user roles."""
-
-    OWNER = "owner"
-    STORE_MANAGER = "store_manager"
-    CA = "ca"
-
-
-class RegisterRequest(BaseModel):
-    """Registration payload for creating a new user."""
-
-    email: str = Field(..., min_length=3, max_length=254)
-    password: str = Field(..., min_length=8, max_length=128)
-    role: UserRole = UserRole.STORE_MANAGER
+# MVP in-memory user store; replace with PostgreSQL `users` table in Phase 2.
+_DEMO_USERS: dict[str, dict[str, str]] = {
+    "owner@marginguard.local": {
+        "password_hash": hash_password("ChangeMe123!"),
+        "role": "owner",
+    },
+    "manager@marginguard.local": {
+        "password_hash": hash_password("Manager123!"),
+        "role": "store_manager",
+    },
+}
 
 
 class LoginRequest(BaseModel):
@@ -54,52 +45,20 @@ class TokenResponse(BaseModel):
 
 
 class UserProfileResponse(BaseModel):
-    """Authenticated user profile returned by /register and /me."""
+    """Authenticated user profile returned by /me."""
 
-    id: str | None = None
     email: str
     role: str
-
-
-@router.post("/register", response_model=UserProfileResponse, status_code=status.HTTP_201_CREATED)
-async def register(
-    payload: RegisterRequest,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
-) -> UserProfileResponse:
-    """Create a new user account in PostgreSQL."""
-    normalized_email = payload.email.strip().lower()
-    existing = await session.scalar(select(User).where(User.email == normalized_email))
-    if existing is not None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="An account with this email already exists.",
-        )
-
-    user = User(
-        email=normalized_email,
-        password_hash=hash_password(payload.password),
-        role=payload.role.value,
-    )
-    session.add(user)
-    await session.commit()
-    await session.refresh(user)
-    return UserProfileResponse(id=user.id, email=user.email, role=user.role)
 
 
 @router.post("/login", response_model=TokenResponse)
 async def login(
     payload: LoginRequest,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> TokenResponse:
-    """Authenticate user credentials against PostgreSQL and return a signed JWT."""
-    normalized_email = payload.email.strip().lower()
-    user = await session.scalar(select(User).where(User.email == normalized_email))
-    if (
-        user is None
-        or not user.is_active
-        or not verify_password(payload.password, user.password_hash)
-    ):
+    """Authenticate user credentials and return a signed JWT access token."""
+    user = _DEMO_USERS.get(payload.email.strip().lower())
+    if user is None or not verify_password(payload.password, user["password_hash"]):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password.",
@@ -107,8 +66,8 @@ async def login(
         )
 
     token = create_access_token(
-        subject=user.email,
-        role=user.role,
+        subject=payload.email.strip().lower(),
+        role=user["role"],
         settings=settings,
     )
     return TokenResponse(
