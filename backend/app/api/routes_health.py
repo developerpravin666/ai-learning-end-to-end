@@ -1,8 +1,16 @@
 """Health and readiness endpoints."""
 
-from fastapi import APIRouter
-from pydantic import BaseModel
+import logging
+from typing import Annotated
 
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.session import check_db_connection, get_db_session
+
+logger = logging.getLogger(__name__)
 router = APIRouter(tags=["health"])
 
 
@@ -20,8 +28,18 @@ async def health_check() -> HealthResponse:
 
 
 @router.get("/ready", response_model=HealthResponse)
-async def readiness_check() -> HealthResponse:
-    """Readiness probe (extend with PostgreSQL ping when DB pool is wired)."""
+async def readiness_check(
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> HealthResponse:
+    """Readiness probe verifying PostgreSQL connectivity."""
+    try:
+        await check_db_connection(session)
+    except (SQLAlchemyError, OSError) as exc:
+        logger.warning("Readiness check failed: %s", exc.__class__.__name__)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database is unavailable.",
+        ) from exc
     return HealthResponse(status="ready")
 
 
